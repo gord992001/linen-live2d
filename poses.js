@@ -46,7 +46,7 @@ export async function pose(bytes,coat,pocket){
  for(const i of [7,8]){
   const left=i===7,arm=await original(i),l=layers[i],x0=left?670:1110
   const g=ctx(x0,310,300,920)
-  const wrist=left?785:1287
+  const wrist=left?844:1206
   const skin=(x,y,w)=>{
    let s=g.createLinearGradient(x,y,x+w,y)
    ;['#bb7856','#f4ba8f','#ffcfab','#f8c49f','#d99974'].forEach((v,j)=>s.addColorStop([0,.16,.45,.8,1][j],v));return s
@@ -73,37 +73,39 @@ export async function pose(bytes,coat,pocket){
   }else{
    // Align the new relaxed wrist and fingers with the sleeve opening.
    const elbow=left?806:1267
-   const fore=left?'M771 733 Q761 848 763 958 L807 958 Q831 850 839 728Z':'M1223 744 Q1239 851 1265 958 L1309 958 Q1313 847 1297 745Z'
-   if(coat)shape(g,fore,skin(elbow-42,0,81))
+   const armTone=g.createLinearGradient(elbow-37,761,elbow+37,left?745:785)
+   ;['#bb7856','#f4ba8f','#ffcfab','#f8c49f','#d99974'].forEach((v,j)=>armTone.addColorStop([0,.16,.45,.8,1][j],v))
+   const fore=left?'M768 734 Q778 818 822 943 L865 933 Q843 837 839 731Z':'M1224 744 Q1216 816 1185 928 L1227 943 Q1286 821 1297 745Z'
+   if(coat)shape(g,fore,armTone)
    else {
-    const path=left?'M781 491 Q774 587 764 680 Q760 710 763 750 Q756 850 763 958 L807 958 Q832 837 852 695 L867 503Z':'M1217 505 L1229 692 Q1232 820 1265 958 L1309 958 Q1315 750 1312 688 L1309 509Z'
+    const path=left?'M781 491 Q774 587 764 680 Q759 710 769 750 Q781 824 822 943 L865 933 Q839 811 852 695 L867 503Z':'M1217 505 L1229 692 Q1220 811 1185 928 L1227 943 Q1303 787 1312 688 L1309 509Z'
     g.clearRect(x0,310,300,920)
-    shape(g,path,skin(left?758:1232,0,85))
+    shape(g,path,armTone)
    }
    const tmp=ctx(x0,310,300,920)
    // Align the carpus and middle metacarpal along the forearm axis.
    const mid=left?332:471, dir=left?1:-1
    tmp.save()
-   tmp.translate(wrist,954)
-   tmp.rotate(dir*.155)
-   tmp.scale(.89,.925)
+   tmp.translate(wrist,930)
+   tmp.rotate(left?-.115:.205)
+   tmp.scale(.89,.88)
    tmp.translate(-mid,-253)
    const bounds=left?'M304 205 H361 L365 268 L392 315 V457 H295 V287 L305 270Z':'M440 205 H501 L507 305 V457 H409 V315 L440 266Z'
    cut(tmp,bounds,()=>tmp.drawImage(atlas,0,0))
    tmp.restore()
    tmp.globalCompositeOperation='destination-in'
-   const fade=tmp.createLinearGradient(0,925,0,950);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000')
-   tmp.fillStyle=fade;tmp.fillRect(x0,910,300,310)
+   const fade=tmp.createLinearGradient(0,903,0,923);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000')
+   tmp.fillStyle=fade;tmp.fillRect(x0,900,300,320)
    g.drawImage(tmp.canvas,x0,310)
    if(coat){
     cut(g,left?'M700 310H904V755L845 757 Q808 718 772 761 L770 798 L700 810Z':'M1120 310 H1370 V832 L1294 822 Q1295 765 1242 760 Q1220 763 1206 793 L1120 795Z',()=>g.drawImage(arm,l.x,l.y))
    }
    if(!left){
-    g.save();g.translate(wrist,952);g.rotate(-.49);g.scale(.83,.9)
+    g.save();g.translate(wrist,924);g.rotate(-.06);g.scale(.83,.9)
     cut(g,'M-34 -12 Q-16 -20 25 -12 Q43 -25 44 5 Q43 37 22 28 L16 18 Q-13 9 -36 9Z',()=>g.drawImage(arm,-60,-554))
     g.restore()
    }
-   model.limbs.arms.find(a=>a.side===(left?-1:1)).tip=[wrist-dir*3,1060]
+   model.limbs.arms.find(a=>a.side===(left?-1:1)).tip=[wrist+dir*23,1030]
   }
   if(!coat){
    // Put the corresponding sleeve in front of the upper arm, following the same rig.
