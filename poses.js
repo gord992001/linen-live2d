@@ -85,7 +85,7 @@ export async function pose(bytes,coat,pocket){
    const mid=left?332:471, dir=left?1:-1
    tmp.save()
    tmp.translate(wrist,954)
-   tmp.rotate(dir*.245)
+   tmp.rotate(dir*.155)
    tmp.scale(.89,.925)
    tmp.translate(-mid,-253)
    const bounds=left?'M304 205 H361 L365 268 L392 315 V457 H295 V287 L305 270Z':'M440 205 H501 L507 305 V457 H409 V315 L440 266Z'
@@ -103,7 +103,7 @@ export async function pose(bytes,coat,pocket){
     cut(g,'M-34 -12 Q-16 -20 25 -12 Q43 -25 44 5 Q43 37 22 28 L16 18 Q-13 9 -36 9Z',()=>g.drawImage(arm,-60,-554))
     g.restore()
    }
-   model.limbs.arms.find(a=>a.side===(left?-1:1)).tip=[wrist-dir*10,1060]
+   model.limbs.arms.find(a=>a.side===(left?-1:1)).tip=[wrist-dir*3,1060]
   }
   if(!coat){
    // Put the corresponding sleeve in front of the upper arm, following the same rig.
