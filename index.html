@@ -1,9 +1,9 @@
 <!doctype html><html lang="zh-Hant-TW"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://cdn.jsdelivr.net blob: data:; object-src 'none'; base-uri 'none'"><meta name=referrer content=no-referrer><title>亞麻日光 · SaHua Lab</title>
-<style>*{box-sizing:border-box}body{margin:0;color:#244739;background:radial-gradient(ellipse at 48% 42%,#fffaf0,#e5ebdc);font:15px system-ui;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}header,footer,nav{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:18px 5%}b{font:22px serif;letter-spacing:.16em}small{letter-spacing:.2em}canvas{width:100%;height:100%;min-height:0;display:block}footer{padding:8px 12px 24px}nav{width:100%;gap:7px}button,label{background:#fff9;border:1px solid #34564138;padding:10px 16px;border-radius:24px;color:inherit;cursor:pointer;font:inherit}button:enabled:hover,label:hover{color:white;background:#244739}button:disabled{opacity:.45}output{text-align:center}input{max-width:100px;accent-color:#244739}</style>
+<style>*{box-sizing:border-box}body{margin:0;color:#244739;background:radial-gradient(ellipse at 48% 42%,#fffaf0,#e5ebdc);font:15px system-ui;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}header,footer,nav{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:18px 5%}b{font:22px serif;letter-spacing:.16em}small{letter-spacing:.2em}canvas{width:100%;height:100%;min-height:0;display:block}footer{padding:8px 12px 24px}nav{width:100%;gap:7px}button,label{background:#fff9;border:1px solid #34564138;padding:10px 16px;border-radius:24px;color:inherit;cursor:pointer;font:inherit}button:enabled:hover,label:hover{color:white;background:#244739}button:disabled{opacity:.45}output{text-align:center}input{max-width:100px;accent-color:#244739}#poses{display:flex;justify-content:center;gap:8px}#poses button{background:#244739;color:#fff;border:0;padding:9px 18px}#poses button:hover{background:#45644e}footer{flex-direction:column;gap:9px}canvas{touch-action:none} @media(max-width:610px),(max-height:630px){footer{padding:4px 6px 10px;gap:6px}header{padding:8px 3%}small{display:none}button,label{font-size:13px;padding:7px 10px}output{font-size:12px}nav{gap:4px}input{max-width:66px}}</style>
 <header><b>亞麻日光</b><small>SAHUA LAB · 01</small><label>開啟模型<input type=file accept=".k2d" hidden></label></header>
-<canvas aria-label="角色舞台"></canvas><footer><output aria-live=polite>檢查 WebGPU…</output><nav><button disabled>眨眼</button><button disabled>點頭</button><button disabled>歪頭</button><button disabled>暫停</button><button disabled>重設</button><label>縮放 <input type=range min=70 max=260 value=100></label></nav></footer>
+<canvas aria-label="角色舞台"></canvas><footer><div id="poses"><button disabled>雙手拿出來</button><button disabled>脫下外套</button></div><output aria-live=polite>檢查 WebGPU…</output><nav><button disabled>眨眼</button><button disabled>點頭</button><button disabled>歪頭</button><button disabled>暫停</button><button disabled>重設</button><label>縮放 <input type=range min=70 max=260 value=100></label></nav></footer>
 <script type=module>
-const $=q=>document.querySelector(q),c=$('canvas'),o=$('output'),z=$('[type=range]'),buttons=[...document.querySelectorAll('button')];
+const $=q=>document.querySelector(q);let c=$('canvas');const o=$('output'),z=$('[type=range]'),buttons=[...document.querySelectorAll('nav button')];
 let player,paused=false,t=0,x=0,y=0,blink=3,nod=-1,tilt=-2,prev=0;
 c.onpointermove=e=>{x=e.offsetX/c.clientWidth*2-1;y=1-e.offsetY/c.clientHeight*2};
 c.onpointerleave=()=>x=y=0;
@@ -16,15 +16,38 @@ let eye=1-Math.max(0,1-Math.abs(t-blink-.1)*10);
 for(let [id,v] of Object.entries({AngleX:7*x,AngleY:5*y-8*Math.sin(Math.PI*Math.min(1,(t-nod)/.72)),AngleZ:8*Math.sin(Math.PI*Math.min(1,(t-tilt)/1.25)),EyeLOpen:eye,EyeROpen:eye,EyeBallX:x*.48,EyeBallY:y*.4,Breath:.5+.45*Math.sin(t*1.7),BodyAngleY:.55*Math.sin(t*1.7)}))player.setParameter('Param'+id,v);
 player.view.zoom=z.value/100;player.view.y=c.clientHeight*.36*(player.view.zoom-1);player.update(d);player.draw()}
 requestAnimationFrame(loop)}
-async function open(file){
+import {pose} from './poses.js?v=1'
+const toggles=[...document.querySelectorAll('#poses button')]
+let coat=true,pocket=true,source,busy=false,custom=false
+const cache=new Map()
+function controls(){
+ toggles[0].textContent=pocket?'雙手拿出來':'雙手插口袋'
+ toggles[1].textContent=coat?'脫下外套':'穿上外套'
+ toggles.forEach(b=>b.disabled=busy||custom)
+ buttons.forEach(b=>b.disabled=busy||!player)
+}
+toggles.forEach((b,i)=>b.onclick=()=>open(null,i))
+async function open(file,change){
+if(busy)return
+busy=true;controls()
+let nextCoat=change===1?!coat:coat,nextPocket=change===0?!pocket:pocket
+
 try{
 if(!navigator.gpu)throw Error('請使用支援 WebGPU 的瀏覽器');
 if(file&&file.size>150000000)throw Error('模型檔案過大');
-let bytes;if(file)bytes=await file.arrayBuffer();else{let r=await fetch('./linen.k2d');if(!r.ok)throw Error('尚未載入角色，請開啟 .k2d 模型');bytes=await r.arrayBuffer();let hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!=='384022ebb1281f129984c4abbabf1a1e6b5a3c3c4b330fbbdcbd83214894ba46')throw Error('模型版本不符，請重新整理')}
+o.value="正在準備角色圖層…";let bytes;if(file)bytes=await file.arrayBuffer();else if(!source){let r=await fetch('./linen.k2d');if(!r.ok)throw Error('尚未載入角色，請開啟 .k2d 模型');bytes=await r.arrayBuffer();let hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!=='384022ebb1281f129984c4abbabf1a1e6b5a3c3c4b330fbbdcbd83214894ba46')throw Error('模型版本不符，請重新整理');source=bytes}
+if(!file){const k=String(nextCoat)+nextPocket;if(!cache.has(k))cache.set(k,await pose(source,nextCoat,nextPocket));bytes=cache.get(k)}
 o.value='正在建立角色網格…';
 const {K2DStagePlayer}=await import('https://cdn.jsdelivr.net/gh/pengx17/live2d-forge@17dcb74ce6ca0384e6e6e0fb291ffa2cc2f65618/stage/k2d/k2d_stage_player.js');
-player?.dispose?.();player=await K2DStagePlayer.fromBytes(c,new Uint8Array(bytes),{baseOffsetY:0});
-buttons.forEach(b=>b.disabled=false);o.value='移動滑鼠或輕觸畫面，引導角色視線';
-}catch(e){o.value=e.message}}
+const next=c.cloneNode(false);next.width=c.width;next.height=c.height;next.style.visibility='hidden';next.style.position='absolute';next.style.width=c.clientWidth+'px';next.style.height=c.clientHeight+'px';document.body.append(next)
+let created
+try{created=await K2DStagePlayer.fromBytes(next,new Uint8Array(bytes),{baseOffsetY:0});
+}catch(e){next.remove();throw e}
+next.onpointermove=c.onpointermove;next.onpointerleave=c.onpointerleave
+player?.dispose?.();c.replaceWith(next);next.removeAttribute('style');c=next;player=created
+coat=nextCoat;pocket=nextPocket;custom=!!file
+player.view.zoom=z.value/100;player.view.y=c.clientHeight*.36*(player.view.zoom-1);player.update(.016);player.draw()
+o.value=custom?'已載入自選模型':(coat?'米色西裝':'白色短袖')+' · '+(pocket?'雙手插袋':'雙手自然垂下');
+}catch(e){o.value=e.message}finally{busy=false;controls()}}
 $('[type=file]').onchange=e=>{if(e.target.files[0])open(e.target.files[0])};requestAnimationFrame(loop);open()
 </script></html>
