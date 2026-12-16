@@ -16,7 +16,7 @@ let eye=1-Math.max(0,1-Math.abs(t-blink-.1)*10);
 for(let [id,v] of Object.entries({AngleX:7*x,AngleY:5*y-8*Math.sin(Math.PI*Math.min(1,(t-nod)/.72)),AngleZ:8*Math.sin(Math.PI*Math.min(1,(t-tilt)/1.25)),EyeLOpen:eye,EyeROpen:eye,EyeBallX:x*.48,EyeBallY:y*.4,Breath:.5+.45*Math.sin(t*1.7),BodyAngleY:.55*Math.sin(t*1.7)}))player.setParameter('Param'+id,v);
 player.view.zoom=z.value/100;player.view.y=c.clientHeight*.36*(player.view.zoom-1);player.update(d);player.draw()}
 requestAnimationFrame(loop)}
-import {pose} from './poses.js?v=6'
+import {pose} from './poses.js?v=7'
 const toggles=[...document.querySelectorAll('#poses button')]
 let coat=true,pocket=true,source,busy=false,custom=false
 const cache=new Map()
