@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant-TW"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>亞麻日光 · SaHua Lab</title>
+<!doctype html><html lang="zh-Hant-TW"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://cdn.jsdelivr.net blob: data:; object-src 'none'; base-uri 'none'"><meta name=referrer content=no-referrer><title>亞麻日光 · SaHua Lab</title>
 <style>*{box-sizing:border-box}body{margin:0;color:#244739;background:radial-gradient(ellipse at 48% 42%,#fffaf0,#e5ebdc);font:15px system-ui;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}header,footer,nav{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:18px 5%}b{font:22px serif;letter-spacing:.16em}small{letter-spacing:.2em}canvas{width:100%;height:100%;min-height:0;display:block}footer{padding:8px 12px 24px}nav{width:100%;gap:7px}button,label{background:#fff9;border:1px solid #34564138;padding:10px 16px;border-radius:24px;color:inherit;cursor:pointer;font:inherit}button:enabled:hover,label:hover{color:white;background:#244739}button:disabled{opacity:.45}output{text-align:center}input{max-width:100px;accent-color:#244739}</style>
 <header><b>亞麻日光</b><small>SAHUA LAB · 01</small><label>開啟模型<input type=file accept=".k2d" hidden></label></header>
 <canvas aria-label="角色舞台"></canvas><footer><output aria-live=polite>檢查 WebGPU…</output><nav><button disabled>眨眼</button><button disabled>點頭</button><button disabled>歪頭</button><button disabled>暫停</button><button disabled>重設</button><label>縮放 <input type=range min=70 max=260 value=100></label></nav></footer>
@@ -7,20 +7,20 @@ const $=q=>document.querySelector(q),c=$('canvas'),o=$('output'),z=$('[type=rang
 let player,paused=false,t=0,x=0,y=0,blink=3,nod=-1,tilt=-2,prev=0;
 c.onpointermove=e=>{x=e.offsetX/c.clientWidth*2-1;y=1-e.offsetY/c.clientHeight*2};
 c.onpointerleave=()=>x=y=0;
-buttons.forEach((b,i)=>b.onclick=()=>{if(i===0)blink=t;if(i===1)nod=t;if(i===2)tilt=t;if(i===3)paused=!paused;if(i===4){x=y=0;z.value=100;paused=false;nod=tilt=-2;blink=t+3;player.k2d.resetPhysics?.()}buttons[3].textContent=paused?'繼續':'暫停'});
-function loop(ms){
+buttons.forEach((b,i)=>b.onclick=()=>{if(i<3)paused=false;if(i===0)blink=t;if(i===1)nod=t;if(i===2)tilt=t;if(i===3)paused=!paused;if(i===4){x=y=0;z.value=100;paused=false;nod=tilt=-2;blink=t+3;player.k2d.resetPhysics?.()}buttons[3].textContent=paused?'繼續':'暫停'});
+z.oninput=()=>{if(player&&paused){player.view.zoom=z.value/100;player.view.y=c.clientHeight*.36*(player.view.zoom-1);player.draw()}};function loop(ms){
 let d=Math.min(.05,(ms-prev)/1000);prev=ms;
 if(player&&!paused){
 t+=d;if(t>blink+.24)blink=t+3+Math.random()*3;
 let eye=1-Math.max(0,1-Math.abs(t-blink-.1)*10);
 for(let [id,v] of Object.entries({AngleX:7*x,AngleY:5*y-8*Math.sin(Math.PI*Math.min(1,(t-nod)/.72)),AngleZ:8*Math.sin(Math.PI*Math.min(1,(t-tilt)/1.25)),EyeLOpen:eye,EyeROpen:eye,EyeBallX:x*.48,EyeBallY:y*.4,Breath:.5+.45*Math.sin(t*1.7),BodyAngleY:.55*Math.sin(t*1.7)}))player.setParameter('Param'+id,v);
-player.view.zoom=z.value/100;player.update(d);player.draw()}
+player.view.zoom=z.value/100;player.view.y=c.clientHeight*.36*(player.view.zoom-1);player.update(d);player.draw()}
 requestAnimationFrame(loop)}
 async function open(file){
 try{
 if(!navigator.gpu)throw Error('請使用支援 WebGPU 的瀏覽器');
 if(file&&file.size>150000000)throw Error('模型檔案過大');
-let bytes;if(file)bytes=await file.arrayBuffer();else{let r=await fetch('./linen.k2d');if(!r.ok)throw Error('尚未載入角色，請開啟 .k2d 模型');bytes=await r.arrayBuffer()}
+let bytes;if(file)bytes=await file.arrayBuffer();else{let r=await fetch('./linen.k2d');if(!r.ok)throw Error('尚未載入角色，請開啟 .k2d 模型');bytes=await r.arrayBuffer();let hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!=='384022ebb1281f129984c4abbabf1a1e6b5a3c3c4b330fbbdcbd83214894ba46')throw Error('模型版本不符，請重新整理')}
 o.value='正在建立角色網格…';
 const {K2DStagePlayer}=await import('https://cdn.jsdelivr.net/gh/pengx17/live2d-forge@17dcb74ce6ca0384e6e6e0fb291ffa2cc2f65618/stage/k2d/k2d_stage_player.js');
 player?.dispose?.();player=await K2DStagePlayer.fromBytes(c,new Uint8Array(bytes),{baseOffsetY:0});
