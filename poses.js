@@ -113,6 +113,30 @@ export async function pose(bytes,coat,pocket){
   }
   await replace(i,g,x0,310)
  }
+ if(pocket){
+  // Bake the pocket rims, jacket, watch and arms into one continuous torso mesh.
+  // Keep a strip of trouser overlap so the leg mesh cannot open a seam.
+  const torso=ctx(666,252,750,804)
+  for(const i of [4,5,6,7,8,9]){
+   const layer=layers[i],img=await original(i)
+   torso.drawImage(img,layer.x,layer.y)
+   if(i===5){
+    const lower=ctx(780,1012,452,1032)
+    lower.drawImage(img,layer.x,layer.y)
+    await replace(i,lower,780,1012)
+   }
+   img.close()
+  }
+  await replace(6,torso,666,252)
+  for(const i of [4,7,8,9]){
+   const l=layers[i]
+   await replace(i,ctx(0,0,l.w,l.h),l.x,l.y)
+   delete l.limbSide
+   l.path='上半身'
+   l.name='spare_'+i
+  }
+  model.limbs.arms=[]
+ }
  let offset=0
  layers.forEach((l,i)=>{l.off=offset;l.len=parts[i].byteLength;offset+=l.len})
  const head=new TextEncoder().encode(JSON.stringify(model)),prefix=bytes.slice(0,8)
