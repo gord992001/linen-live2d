@@ -93,9 +93,24 @@ export async function pose(bytes,coat,pocket){
    const bounds=left?'M304 205 H361 L365 268 L392 315 V457 H295 V287 L305 270Z':'M440 205 H501 L507 305 V457 H409 V315 L440 266Z'
    cut(tmp,bounds,()=>tmp.drawImage(atlas,0,0))
    tmp.restore()
+   // Match each palm to the adjacent forearm before adding the watch.
+   const pixels=tmp.getImageData(0,580,300,270),rgba=pixels.data
+   const sample=g.getImageData(wrist-8-x0,594,16,10).data
+   const median=(a,k)=>Array.from(a.filter((v,i)=>i%4===k&&a[i-k+3]>230)).sort((a,b)=>a-b)
+   const palm=tmp.getImageData(wrist-8-x0,612,16,10).data
+   const delta=[0,1,2].map(k=>{
+    const a=median(sample,k),b=median(palm,k)
+    return a.length&&b.length?Math.max(-18,Math.min(24,a[a.length>>1]-b[b.length>>1])):0
+   })
+   for(let j=0;j<rgba.length;j+=4){
+    if(!rgba[j+3])continue
+    const strength=Math.min(1,Math.max(0,(rgba[j]-85)/125))
+    for(let k=0;k<3;k++)rgba[j+k]+=delta[k]*strength
+   }
+   tmp.putImageData(pixels,0,580)
    tmp.globalCompositeOperation='destination-in'
-   const fade=tmp.createLinearGradient(0,903,0,923);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000')
-   tmp.fillStyle=fade;tmp.fillRect(x0,900,300,320)
+   const fade=tmp.createLinearGradient(0,899,0,932);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000')
+   tmp.fillStyle=fade;tmp.fillRect(x0,890,300,330)
    g.drawImage(tmp.canvas,x0,310)
    if(coat){
     cut(g,left?'M700 310H904V755L845 757 Q808 718 772 761 L770 798 L700 810Z':'M1120 310 H1370 V832 L1294 822 Q1295 765 1242 760 Q1220 763 1206 793 L1120 795Z',()=>g.drawImage(arm,l.x,l.y))
