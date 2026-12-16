@@ -23,11 +23,20 @@ export async function pose(bytes,coat,pocket){
  function shape(g,path,fill,stroke='#895f49',width=1.6){
   const p=new Path2D(path);g.fillStyle=fill;g.fill(p);g.strokeStyle=stroke;g.lineWidth=width;g.stroke(p)
  }
+ if(!coat||!pocket){
+  const pants=await original(5),p=ctx(780,814,452,1230)
+  cut(p,'M840 815 H1170 Q1215 914 1206 1050 L1232 1100 V2044 H780 V1070 L813 1040 Q803 955 840 815Z',()=>p.drawImage(pants,780,814))
+  if(!pocket){
+   p.strokeStyle='#936d5288';p.lineWidth=2.6
+   p.stroke(new Path2D('M881 886 Q858 941 811 982 M1133 882 Q1163 948 1204 981'))
+  }
+  await replace(5,p,780,814)
+ }
  if(!coat){
   for(const i of [4,9])await replace(i,ctx(0,0,layers[i].w,layers[i].h),layers[i].x,layers[i].y)
   const g=ctx(746,255,600,658)
   // Leave the neck visible through the crew neckline.
-  cut(g,'M745 269H972 Q979 347 1044 349 Q1111 349 1111 269 H1344V912H745Z',()=>{
+  cut(g,'M745 269H972 Q979 347 1044 349 Q1111 349 1111 269 H1330V552L1218 563 L1240 912H745Z',()=>{
    g.drawImage(atlas,0,50,305,414,760,280,568,616)
   })
   g.globalCompositeOperation='destination-out'
@@ -43,20 +52,19 @@ export async function pose(bytes,coat,pocket){
    ;['#bb7856','#f4ba8f','#ffcfab','#f8c49f','#d99974'].forEach((v,j)=>s.addColorStop([0,.16,.45,.8,1][j],v));return s
   }
   if(!coat){
-   // Upper arms sit just beneath the short sleeve hems.
-   const path=left?'M777 596 Q773 643 764 680 Q757 713 773 780 L835 787 Q850 729 852 695 L864 606 Q831 617 777 596Z':'M1222 610 L1232 713 L1214 791 L1280 816 Q1317 740 1312 688 L1312 599 Q1265 616 1222 610Z'
+   const path=left?'M781 507 Q773 592 764 680 Q758 705 773 805 L833 806 Q850 720 852 695 L867 503Z':'M1217 505 L1229 692 Q1230 731 1213 807 L1282 824 Q1319 742 1312 688 L1309 509Z'
    shape(g,path,skin(left?764:1215,0,95))
   }
   if(pocket){
-   const pocketEdge=left?'M789 979 Q803 925 875 874':'M1151 858 Q1216 895 1231 980'
-   const mask=left?'M710 310 H910 V865 Q806 908 789 979 L710 990Z':'M1120 310 H1370 V1020 H1239 Q1225 887 1120 854Z'
+   const pocketEdge=left?'M796 977 Q806 929 858 899':'M1161 904 Q1207 940 1220 991'
+   const mask=left?'M710 310 H910 V865 Q806 908 789 979 L710 990Z':'M1120 310 H1370 V1020 H1227 Q1215 939 1120 878Z'
    cut(g,mask,()=>{
     if(coat)g.drawImage(arm,l.x,l.y)
     else{
-     const y=left?760:788
+     const y=left?776:800
      const grad=g.createLinearGradient(0,y,0,y+30);grad.addColorStop(0,'#0000');grad.addColorStop(1,'#000')
      const tmp=ctx(x0,310,300,920)
-     tmp.drawImage(arm,l.x,l.y);tmp.globalCompositeOperation='destination-in';tmp.fillStyle=grad;tmp.fillRect(x0,y,300,400)
+     cut(tmp,left?'M771 769H845V970H770Z':'M1200 796 H1289 L1242 989 H1130Z',()=>tmp.drawImage(arm,l.x,l.y));tmp.globalCompositeOperation='destination-in';tmp.fillStyle=grad;tmp.fillRect(x0,y,300,400)
      g.drawImage(tmp.canvas,x0,310)
     }
    })
@@ -64,8 +72,13 @@ export async function pose(bytes,coat,pocket){
   }else{
    // Align the new relaxed wrist and fingers with the sleeve opening.
    const elbow=left?806:1267
-   const fore=left?'M771 758 Q766 804 757 852 L749 962 L798 961 Q831 839 839 758Z':'M1228 775 Q1228 845 1273 962 L1321 962 Q1312 838 1297 778Z'
-   shape(g,fore,skin(elbow-42,0,81))
+   const fore=left?'M771 733 Q766 804 757 852 L749 943 L798 943 Q831 839 839 728Z':'M1223 744 Q1228 845 1273 943 L1321 943 Q1312 838 1297 745Z'
+   if(coat)shape(g,fore,skin(elbow-42,0,81))
+   else {
+    const path=left?'M781 491 Q774 587 764 680 Q760 710 763 750 L749 947 L798 947 Q830 837 852 695 L867 503Z':'M1217 505 L1229 692 Q1222 814 1272 947 L1321 947 Q1319 750 1312 688 L1309 509Z'
+    g.clearRect(x0,310,300,920)
+    shape(g,path,skin(left?758:1232,0,85))
+   }
    const tmp=ctx(x0,310,300,920)
    const sx=left?296:410,mid=left?331:471
    tmp.drawImage(atlas,sx,169,96,288,wrist+(sx-mid)*1.07,849,96*1.07,288*1.04)
@@ -82,6 +95,12 @@ export async function pose(bytes,coat,pocket){
     g.restore()
    }
    model.limbs.arms.find(a=>a.side===(left?-1:1)).tip=[wrist,1060]
+  }
+  if(!coat){
+   // Put the corresponding sleeve in front of the upper arm, following the same rig.
+   cut(g,left?'M754 455 H863 L877 578 H754Z':'M1214 455 H1327 V572 H1214Z',()=>{
+    g.drawImage(atlas,0,50,305,414,760,280,568,616)
+   })
   }
   await replace(i,g,x0,310)
  }
