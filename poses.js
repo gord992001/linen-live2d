@@ -52,23 +52,24 @@ export async function pose(bytes,coat,pocket){
    ;['#bb7856','#f4ba8f','#ffcfab','#f8c49f','#d99974'].forEach((v,j)=>s.addColorStop([0,.16,.45,.8,1][j],v));return s
   }
   if(!coat){
-   const path=left?'M781 507 Q773 592 764 680 Q758 705 773 805 L833 806 Q850 720 852 695 L867 503Z':'M1217 505 L1229 692 Q1230 731 1213 807 L1282 824 Q1319 742 1312 688 L1309 509Z'
+   const path=left?'M781 507 Q770 600 764 680 Q760 712 774 785 L786 844 L837 844 Q840 777 852 695 L867 503Z':'M1217 505 L1229 692 Q1227 750 1206 847 L1259 847 Q1317 749 1312 688 L1309 509Z'
    shape(g,path,skin(left?764:1215,0,95))
+   g.globalCompositeOperation='destination-in';const blend=g.createLinearGradient(0,811,0,843);blend.addColorStop(0,'#000');blend.addColorStop(1,'#0000');g.fillStyle=blend;g.fillRect(x0,310,300,920);g.globalCompositeOperation='source-over'
   }
   if(pocket){
    const pocketEdge=left?'M796 977 Q806 929 858 899':'M1161 904 Q1207 940 1220 991'
-   const mask=left?'M710 310 H910 V865 Q806 908 789 979 L710 990Z':'M1120 310 H1370 V1020 H1227 Q1215 939 1120 878Z'
+   const mask=left?'M710 310 H910 V865 Q806 908 789 979 L710 990Z':'M1120 310 H1370 V1020 H1221 Q1199 932 1120 888Z'
    cut(g,mask,()=>{
     if(coat)g.drawImage(arm,l.x,l.y)
     else{
-     const y=left?776:800
+     const y=left?779:787
      const grad=g.createLinearGradient(0,y,0,y+30);grad.addColorStop(0,'#0000');grad.addColorStop(1,'#000')
      const tmp=ctx(x0,310,300,920)
-     cut(tmp,left?'M771 769H845V970H770Z':'M1200 796 H1289 L1242 989 H1130Z',()=>tmp.drawImage(arm,l.x,l.y));tmp.globalCompositeOperation='destination-in';tmp.fillStyle=grad;tmp.fillRect(x0,y,300,400)
+     cut(tmp,left?'M771 792H858V980H770Z':'M1190 800 H1289 L1242 989 H1130Z',()=>tmp.drawImage(arm,l.x,l.y));tmp.globalCompositeOperation='destination-in';tmp.fillStyle=grad;tmp.fillRect(x0,y,300,400)
      g.drawImage(tmp.canvas,x0,310)
     }
    })
-   g.lineWidth=2;g.strokeStyle='#704832a6';g.stroke(new Path2D(pocketEdge))
+   if(left){g.lineWidth=1.8;g.strokeStyle='#70483299';g.stroke(new Path2D(pocketEdge))}
   }else{
    // Align the new relaxed wrist and fingers with the sleeve opening.
    const elbow=left?806:1267
